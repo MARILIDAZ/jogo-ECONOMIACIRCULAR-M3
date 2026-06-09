@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cenario Interativo - Vida Util dos Recursos</title>
+  <style>
+    :root {
+      --bg: #f4f7f4;
+      --panel: #ffffff;
+      --ink: #17231d;
+      --muted: #5c6b62;
+      --brand: #1f7a4d;
+      --brand-dark: #155d39;
+      --accent: #d9efe2;
+      --wrong: #fff0e8;
+      --wrong-border: #dd7c4b;
+      --right: #e8f7ee;
+      --right-border: #2b8a57;
+      --line: #d9e2dc;
+      --shadow: 0 18px 45px rgba(23, 35, 29, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(31, 122, 77, 0.12), transparent 38%),
+        var(--bg);
+      line-height: 1.5;
+    }
+
+    .scenario-app {
+      width: min(960px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 28px 18px;
+      display: grid;
+      align-items: center;
+    }
+
+    .game-shell {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfdfb;
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--brand-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2vw, 2rem);
+      line-height: 1.15;
+    }
+
+    .score-pill {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      background: #fff;
+      white-space: nowrap;
+    }
+
+    .progress-wrap {
+      height: 8px;
+      background: #e8eee9;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--brand);
+      transition: width 250ms ease;
+    }
+
+    .content {
+      padding: clamp(20px, 4vw, 42px);
+    }
+
+    .speaker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--brand);
+      font-weight: 800;
+    }
+
+    .card-title {
+      margin: 0 0 14px;
+      font-size: clamp(1.35rem, 2vw, 1.85rem);
+      line-height: 1.2;
+    }
+
+    .prompt {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .choices {
+      display: grid;
+      gap: 12px;
+      margin: 22px 0;
+    }
+
+    .choice {
+      width: 100%;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: start;
+      min-height: 58px;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      background: #fff;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .choice:hover,
+    .choice:focus-visible {
+      border-color: var(--brand);
+      background: #f8fcf9;
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .choice[disabled] {
+      cursor: default;
+      transform: none;
+    }
+
+    .choice.is-right {
+      border-color: var(--right-border);
+      background: var(--right);
+    }
+
+    .choice.is-wrong {
+      border-color: var(--wrong-border);
+      background: var(--wrong);
+    }
+
+    .choice-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--brand);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .feedback {
+      display: none;
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfdfb;
+    }
+
+    .feedback.is-visible {
+      display: block;
+    }
+
+    .feedback h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .feedback p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .button {
+      min-height: 44px;
+      padding: 10px 18px;
+      border: 1px solid var(--brand);
+      border-radius: 8px;
+      color: #fff;
+      background: var(--brand);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .button:hover,
+    .button:focus-visible {
+      background: var(--brand-dark);
+      outline: none;
+    }
+
+    .button.secondary {
+      color: var(--brand-dark);
+      background: #fff;
+    }
+
+    .button.secondary:hover,
+    .button.secondary:focus-visible {
+      background: var(--accent);
+    }
+
+    .button[hidden] {
+      display: none;
+    }
+
+    .result-box {
+      margin: 22px 0;
+      padding: 18px;
+      border-left: 5px solid var(--brand);
+      border-radius: 8px;
+      background: var(--accent);
+    }
+
+    .result-box strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 1.2rem;
+    }
+
+    @media (max-width: 640px) {
+      .scenario-app {
+        padding: 12px;
+        align-items: stretch;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .score-pill {
+        white-space: normal;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      .button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="scenario-app">
+    <section class="game-shell" aria-live="polite">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Cenario interativo</p>
+          <h1>Decisoes para Prolongar a Vida Util dos Recursos</h1>
+        </div>
+        <div class="score-pill" id="scorePill">Pontuacao: 0/5</div>
+      </header>
+
+      <div class="progress-wrap" aria-hidden="true">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div class="content" id="content"></div>
+    </section>
+  </main>
+
+  <script>
+    const scenario = {
+      intro: {
+        title: "Pode ajudar a Marta a tomar decisoes?",
+        text: "A nossa empresa pretende reduzir desperdicios e aproveitar melhor os recursos existentes. Antes de investir na aquisicao de novos equipamentos, queremos avaliar se existem alternativas que permitam prolongar a vida util dos ativos ja disponiveis."
+      },
+      speaker: "Marta",
+      role: "Gestora de Operacoes",
+      questions: [
+        {
+          title: "Situacao 1 - Computadores do Departamento Administrativo",
+          text: "Os computadores do departamento administrativo tem cerca de cinco anos. Continuam operacionais, mas alguns colaboradores referem que os equipamentos estao mais lentos e apresentam dificuldades na execucao de determinadas tarefas. Qual seria a melhor solucao?",
+          choices: [
+            {
+              label: "Substituir todos os computadores por equipamentos novos.",
+              correct: false,
+              feedback: "A substituicao pode ser necessaria em alguns casos, mas deve ser considerada apenas quando ja nao existem solucoes viaveis para prolongar a utilizacao dos equipamentos."
+            },
+            {
+              label: "Atualizar componentes e software dos equipamentos existentes.",
+              correct: true,
+              feedback: "Correto. A atualizacao de componentes e software pode melhorar significativamente o desempenho dos equipamentos, prolongando a sua utilizacao e reduzindo a necessidade de aquisicao de novos recursos."
+            },
+            {
+              label: "Continuar a utilizar os equipamentos sem qualquer intervencao.",
+              correct: false,
+              feedback: "A ausencia de intervencao pode comprometer a produtividade e acelerar a necessidade de substituicao dos equipamentos."
+            }
+          ]
+        },
+        {
+          title: "Situacao 2 - Maquina de Producao",
+          text: "Uma maquina da area de producao apresenta desgaste em alguns componentes. Apesar disso, a estrutura principal encontra-se em boas condicoes e continua adequada as necessidades da empresa. Qual a abordagem mais adequada?",
+          choices: [
+            {
+              label: "Enviar a maquina para reciclagem.",
+              correct: false,
+              feedback: "A reciclagem deve ser considerada apenas quando ja nao e possivel recuperar ou prolongar a utilizacao do equipamento."
+            },
+            {
+              label: "Proceder a remanufatura do equipamento.",
+              correct: true,
+              feedback: "Correto. A remanufatura permite restaurar o desempenho do equipamento atraves da recuperacao ou substituicao dos componentes desgastados."
+            },
+            {
+              label: "Substituir imediatamente a maquina por uma nova.",
+              correct: false,
+              feedback: "A aquisicao de um novo equipamento pode representar um custo desnecessario quando ainda existe potencial para recuperar o ativo existente."
+            }
+          ]
+        },
+        {
+          title: "Situacao 3 - Embalagens de Transporte",
+          text: "A empresa utiliza centenas de embalagens para transportar materiais entre diferentes instalacoes. Atualmente, muitas dessas embalagens sao descartadas apos uma unica utilizacao. O que recomendaria?",
+          choices: [
+            {
+              label: "Implementar um sistema de recolha e reutilizacao das embalagens.",
+              correct: true,
+              feedback: "Correto. A reutilizacao permite reduzir a necessidade de adquirir novas embalagens e diminuir a producao de residuos."
+            },
+            {
+              label: "Continuar a utilizar embalagens descartaveis.",
+              correct: false,
+              feedback: "Esta opcao mantem o consumo continuo de recursos e nao aproveita o potencial de reutilizacao dos materiais."
+            },
+            {
+              label: "Eliminar as embalagens apos cada utilizacao.",
+              correct: false,
+              feedback: "Antes da eliminacao, deve ser sempre avaliada a possibilidade de reutilizacao ou valorizacao dos materiais."
+            }
+          ]
+        },
+        {
+          title: "Situacao 4 - Empilhador com Avaria",
+          text: "Um empilhador apresenta uma avaria num sistema hidraulico. O restante equipamento encontra-se em boas condicoes de funcionamento. Qual a solucao mais adequada?",
+          choices: [
+            {
+              label: "Proceder a reparacao do componente avariado.",
+              correct: true,
+              feedback: "Correto. A reparacao permite restaurar a funcionalidade do equipamento e prolongar a sua vida util com um investimento reduzido."
+            },
+            {
+              label: "Substituir imediatamente o empilhador.",
+              correct: false,
+              feedback: "A substituicao integral nem sempre e necessaria quando o problema esta limitado a um componente especifico."
+            },
+            {
+              label: "Encaminhar o equipamento para reciclagem.",
+              correct: false,
+              feedback: "A reciclagem nao deve ser a primeira opcao quando o equipamento pode ser reparado e continuar em utilizacao."
+            }
+          ]
+        },
+        {
+          title: "Situacao 5 - Compressor Industrial",
+          text: "A empresa possui um compressor industrial essencial para a producao. Embora funcione corretamente, os tecnicos realizam inspecoes periodicas e acompanham indicadores de desempenho para identificar possiveis falhas. Que pratica esta a ser aplicada?",
+          choices: [
+            {
+              label: "Remanufatura.",
+              correct: false,
+              feedback: "A remanufatura implica a recuperacao profunda de equipamentos usados, o que nao corresponde a situacao apresentada."
+            },
+            {
+              label: "Atualizacao tecnologica.",
+              correct: false,
+              feedback: "A atualizacao envolve a melhoria ou substituicao de componentes para aumentar o desempenho ou funcionalidade."
+            },
+            {
+              label: "Manutencao preventiva.",
+              correct: true,
+              feedback: "Correto. A manutencao preventiva procura evitar avarias e prolongar a vida util dos equipamentos atraves de inspecoes e intervencoes programadas."
+            }
+          ]
+        }
+      ],
+      conclusion: "As decisoes tomadas demonstram que existem diferentes estrategias para prolongar a vida util de produtos e equipamentos. Em muitos casos, a reutilizacao, a reparacao, a atualizacao, a remanufatura e a manutencao preventiva permitem evitar substituicoes prematuras e reduzir o consumo de recursos. Antes de adquirir novos equipamentos, vale a pena analisar se existe alguma alternativa que permita manter os ativos em utilizacao de forma segura, eficiente e sustentavel."
+    };
+
+    const content = document.querySelector("#content");
+    const scorePill = document.querySelector("#scorePill");
+    const progressBar = document.querySelector("#progressBar");
+
+    let current = -1;
+    let score = 0;
+    let answered = false;
+
+    function speakerBlock() {
+      return `
+        <div class="speaker">
+          <span class="avatar" aria-hidden="true">M</span>
+          <span>${scenario.speaker} (${scenario.role})</span>
+        </div>
+      `;
+    }
+
+    function updateHeader() {
+      const total = scenario.questions.length;
+      const completed = Math.max(0, current);
+      scorePill.textContent = `Pontuacao: ${score}/${total}`;
+      progressBar.style.width = `${Math.min(100, (completed / total) * 100)}%`;
+    }
+
+    function renderIntro() {
+      current = -1;
+      score = 0;
+      answered = false;
+      updateHeader();
+      content.innerHTML = `
+        ${speakerBlock()}
+        <h2 class="card-title">${scenario.intro.title}</h2>
+        <p class="prompt">${scenario.intro.text}</p>
+        <div class="actions">
+          <button class="button" type="button" id="startButton">Comecar</button>
+        </div>
+      `;
+      document.querySelector("#startButton").addEventListener("click", () => renderQuestion(0));
+    }
+
+    function renderQuestion(index) {
+      current = index;
+      answered = false;
+      updateHeader();
+
+      const question = scenario.questions[index];
+      const choices = question.choices.map((choice, choiceIndex) => `
+        <button class="choice" type="button" data-choice="${choiceIndex}">
+          <span class="choice-letter">${String.fromCharCode(65 + choiceIndex)}</span>
+          <span>${choice.label}</span>
+        </button>
+      `).join("");
+
+      content.innerHTML = `
+        ${speakerBlock()}
+        <h2 class="card-title">${question.title}</h2>
+        <p class="prompt">${question.text}</p>
+        <div class="choices">${choices}</div>
+        <div class="feedback" id="feedback" tabindex="-1"></div>
+        <div class="actions">
+          <button class="button" type="button" id="nextButton" hidden>Continuar</button>
+        </div>
+      `;
+
+      document.querySelectorAll(".choice").forEach((button) => {
+        button.addEventListener("click", () => selectChoice(Number(button.dataset.choice)));
+      });
+      document.querySelector("#nextButton").addEventListener("click", goNext);
+    }
+
+    function selectChoice(choiceIndex) {
+      if (answered) return;
+      answered = true;
+
+      const question = scenario.questions[current];
+      const selected = question.choices[choiceIndex];
+      const feedback = document.querySelector("#feedback");
+      const buttons = document.querySelectorAll(".choice");
+
+      if (selected.correct) score += 1;
+      updateHeader();
+
+      buttons.forEach((button, index) => {
+        button.disabled = true;
+        const choice = question.choices[index];
+        if (choice.correct) button.classList.add("is-right");
+        if (index === choiceIndex && !choice.correct) button.classList.add("is-wrong");
+      });
+
+      feedback.className = "feedback is-visible";
+      feedback.innerHTML = `
+        <h3>${selected.correct ? "Boa decisao" : "Vale a pena rever esta decisao"}</h3>
+        <p>${selected.feedback}</p>
+      `;
+      feedback.focus();
+      document.querySelector("#nextButton").hidden = false;
+    }
+
+    function goNext() {
+      const next = current + 1;
+      if (next < scenario.questions.length) {
+        renderQuestion(next);
+      } else {
+        renderConclusion();
+      }
+    }
+
+    function renderConclusion() {
+      progressBar.style.width = "100%";
+      scorePill.textContent = `Pontuacao final: ${score}/${scenario.questions.length}`;
+      content.innerHTML = `
+        ${speakerBlock()}
+        <h2 class="card-title">Excelente trabalho.</h2>
+        <div class="result-box">
+          <strong>Resultado: ${score}/${scenario.questions.length}</strong>
+          <span>${getResultMessage()}</span>
+        </div>
+        <p class="prompt">${scenario.conclusion}</p>
+        <div class="actions">
+          <button class="button secondary" type="button" id="restartButton">Recomecar</button>
+        </div>
+      `;
+      document.querySelector("#restartButton").addEventListener("click", renderIntro);
+    }
+
+    function getResultMessage() {
+      const total = scenario.questions.length;
+      if (score === total) return "Tomou todas as decisoes mais sustentaveis.";
+      if (score >= Math.ceil(total * 0.6)) return "Tomou varias boas decisoes e identificou oportunidades importantes de melhoria.";
+      return "Este tema merece uma nova tentativa para consolidar as melhores estrategias.";
+    }
+
+    renderIntro();
+  </script>
+</body>
+</html>
